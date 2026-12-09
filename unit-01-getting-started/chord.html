@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>36个基本七和弦</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas-bg: #F8F7F4;
+      --ink-main: #2A2826;
+      --ink-muted: #78736C;
+    }
+
+    body {
+      background-color: var(--canvas-bg);
+      color: var(--ink-main);
+      font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .font-serif-chord {
+      font-family: "Noto Serif SC", "Georgia", serif;
+    }
+
+    /* 3D 翻转卡片 */
+    .card-scene {
+      perspective: 1200px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.22s ease;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .card-scene.is-flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.125rem;
+      box-shadow:
+        0 1px 3px rgba(42, 40, 38, 0.04),
+        0 8px 20px -8px rgba(42, 40, 38, 0.07);
+      transition: box-shadow 0.25s ease, transform 0.25s ease;
+    }
+
+    .card-scene:hover .card-face {
+      box-shadow:
+        0 3px 8px rgba(42, 40, 38, 0.06),
+        0 14px 28px -10px rgba(42, 40, 38, 0.11);
+    }
+
+    .card-face-back {
+      transform: rotateY(180deg);
+    }
+
+    /* 循环模式当前激活卡片（作用在外层容器，避免覆盖背面的 rotateY(180deg)） */
+    .card-scene.vamp-active-scene {
+      transform: translateY(-2px);
+    }
+
+    .card-scene.vamp-active-scene .card-face {
+      box-shadow:
+        0 0 0 2.5px var(--active-accent, #9E5A52),
+        0 12px 26px -8px rgba(42, 40, 38, 0.14);
+    }
+
+    /* 播放按钮点击变深效果 */
+    .play-btn {
+      transition: filter 0.14s ease, transform 0.14s ease;
+    }
+
+    .play-btn:hover {
+      filter: brightness(0.92);
+    }
+
+    .play-btn:active,
+    .play-btn.is-pressed {
+      filter: brightness(0.68);
+      transform: scale(0.92);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 和弦上标精致排版 */
+    .chord-sup {
+      font-size: 0.46em;
+      vertical-align: 0.52em;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-left: 0.04em;
+    }
+    .chord-acc {
+      font-size: 0.72em;
+      vertical-align: 0.14em;
+      margin-left: -0.02em;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 极简顶部栏 -->
+  <header class="sticky top-0 z-30 bg-[#F8F7F4]/92 backdrop-blur-md border-b border-[#EAE6DF]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <!-- 第一行：标题 + 三模式切换 + 极简操作 -->
+      <div class="flex items-center justify-between gap-3">
+        <h1 class="font-serif-chord text-base sm:text-lg font-bold tracking-tight text-[#2A2826] shrink-0">
+          基本七和弦
+        </h1>
+
+        <div class="inline-flex rounded-xl bg-[#ECE9E2] p-0.5" role="tablist">
+          <button id="tab-grid" onclick="switchView('grid')" class="px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-[10px] transition-all">总览</button>
+          <button id="tab-stand" onclick="switchView('stand')" class="px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-[10px] transition-all">单卡</button>
+          <button id="tab-vamp" onclick="switchView('vamp')" class="px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-[10px] transition-all">循环</button>
+        </div>
+
+        <div id="grid-actions" class="flex items-center gap-1.5 shrink-0">
+          <button onclick="toggleFlipAll()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#F0EDE7] text-[#4A4641] border border-[#E4E0D8] transition-colors">翻面</button>
+          <button onclick="shuffleCards()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white hover:bg-[#F0EDE7] text-[#4A4641] border border-[#E4E0D8] transition-colors">洗牌</button>
+        </div>
+      </div>
+
+      <!-- 第二行：单行紧凑筛选栏（类型 + 12调彩色胶囊） -->
+      <div id="filter-bar" class="mt-2 border-t border-[#EEEAE3] flex items-center gap-2 overflow-x-auto no-scrollbar" style="padding: 10px 4px;">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="setTypeFilter('all')" data-type="all" class="type-btn px-2.5 py-1 text-xs font-medium rounded-full transition-all">全部</button>
+          <button onclick="setTypeFilter('maj7')" data-type="maj7" class="type-btn px-2.5 py-1 text-xs font-medium rounded-full transition-all">大七</button>
+          <button onclick="setTypeFilter('7')" data-type="7" class="type-btn px-2.5 py-1 text-xs font-medium rounded-full transition-all">属七</button>
+          <button onclick="setTypeFilter('m7')" data-type="m7" class="type-btn px-2.5 py-1 text-xs font-medium rounded-full transition-all">小七</button>
+        </div>
+
+        <span class="h-3.5 w-px bg-[#DFDBD3] shrink-0 mx-0.5"></span>
+
+        <div id="key-swatches" class="flex items-center gap-1.5 shrink-0 pr-1"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- 视图 1：总览 -->
+    <section id="view-grid" class="block">
+      <div id="cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></div>
+    </section>
+
+    <!-- 视图 2：单卡 -->
+    <section id="view-stand" class="hidden">
+      <div class="max-w-2xl mx-auto flex flex-col items-center pt-2 sm:pt-6">
+        <!-- 顶部极简页码与洗牌 -->
+        <div class="w-full max-w-lg flex items-center justify-between mb-3 px-1">
+          <span id="stand-counter" class="text-xs font-medium text-[#78736C] tabular-nums">1 / 36</span>
+          <button onclick="shuffleCards()" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-white hover:bg-[#F0EDE7] text-[#4A4641] border border-[#E4E0D8] transition-colors">洗牌</button>
+        </div>
+
+        <!-- 卡片与左右切换箭头 -->
+        <div class="w-full flex items-center justify-center gap-3 sm:gap-5">
+          <button onclick="standPrev()" aria-label="上一张" class="hidden sm:flex shrink-0 w-11 h-11 rounded-full bg-white hover:bg-[#F0EDE7] border border-[#E4E0D8] text-xl font-medium text-[#2A2826] shadow-sm transition-colors items-center justify-center">‹</button>
+
+          <div id="stand-card-mount" class="w-full max-w-lg"></div>
+
+          <button onclick="standNext()" aria-label="下一张" class="hidden sm:flex shrink-0 w-11 h-11 rounded-full bg-white hover:bg-[#F0EDE7] border border-[#E4E0D8] text-xl font-medium text-[#2A2826] shadow-sm transition-colors items-center justify-center">›</button>
+        </div>
+
+        <!-- 移动端极简切换行 -->
+        <div class="mt-5 flex sm:hidden items-center justify-center gap-6">
+          <button onclick="standPrev()" aria-label="上一张" class="w-11 h-11 rounded-full bg-white active:bg-[#F0EDE7] border border-[#E4E0D8] text-xl font-medium text-[#2A2826] shadow-sm flex items-center justify-center">‹</button>
+          <span id="stand-counter-mobile" class="text-xs font-medium text-[#78736C] tabular-nums min-w-[48px] text-center">1 / 36</span>
+          <button onclick="standNext()" aria-label="下一张" class="w-11 h-11 rounded-full bg-white active:bg-[#F0EDE7] border border-[#E4E0D8] text-xl font-medium text-[#2A2826] shadow-sm flex items-center justify-center">›</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 3：循环 -->
+    <section id="view-vamp" class="hidden">
+      <div class="max-w-6xl mx-auto">
+        <!-- 4 张循环卡片 -->
+        <div id="vamp-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"></div>
+
+        <!-- 循环主控与辅助设置条 -->
+        <div class="mt-7 p-4 sm:p-5 rounded-2xl bg-white border border-[#E8E4DC] shadow-sm flex flex-col lg:flex-row items-center justify-between gap-4">
+          <!-- 主控大按钮组：开始/停止 + 换一组 -->
+          <div class="w-full lg:w-auto flex items-center justify-center gap-3">
+            <button id="metro-toggle" onclick="toggleMetronome()" class="flex-1 lg:flex-none h-12 px-7 sm:px-9 rounded-2xl bg-[#2A2826] hover:bg-[#1E1C1A] active:bg-[#0D0C0B] active:scale-[0.98] text-[#F8F7F4] text-sm sm:text-base font-semibold shadow-sm transition-all min-w-[116px]">
+              开始
+            </button>
+            <button onclick="drawVampCards()" class="flex-1 lg:flex-none h-12 px-6 sm:px-7 rounded-2xl bg-[#F4F2ED] hover:bg-[#EAE6DE] active:bg-[#DDD8CE] active:scale-[0.98] text-[#2A2826] text-sm sm:text-base font-semibold border border-[#E4E0D8] transition-all min-w-[116px]">
+              换一组
+            </button>
+          </div>
+
+          <!-- 辅助设置组：时值 + BPM + 拍点 + 声音开关 -->
+          <div class="w-full lg:w-auto flex flex-wrap items-center justify-center lg:justify-end gap-3 sm:gap-4">
+            <div class="inline-flex rounded-xl bg-[#F4F2ED] p-1">
+              <button onclick="setVampDuration(8)" data-dur="8" class="dur-btn px-2.5 py-1.5 text-xs font-medium rounded-lg transition-all">2小节</button>
+              <button onclick="setVampDuration(4)" data-dur="4" class="dur-btn px-2.5 py-1.5 text-xs font-medium rounded-lg transition-all">1小节</button>
+              <button onclick="setVampDuration(2)" data-dur="2" class="dur-btn px-2.5 py-1.5 text-xs font-medium rounded-lg transition-all">2拍</button>
+              <button onclick="setVampDuration(1)" data-dur="1" class="dur-btn px-2.5 py-1.5 text-xs font-medium rounded-lg transition-all">1拍</button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input id="bpm-slider" type="range" min="40" max="160" value="80" oninput="updateBpm(this.value)" class="w-24 sm:w-28 accent-[#4B5E8C] cursor-pointer" />
+              <span id="bpm-display" class="text-xs font-semibold text-[#2A2826] tabular-nums w-8 text-right">80</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <span class="beat-dot w-2 h-2 rounded-full bg-[#E0DBD3] transition-all"></span>
+              <span class="beat-dot w-2 h-2 rounded-full bg-[#E0DBD3] transition-all"></span>
+              <span class="beat-dot w-2 h-2 rounded-full bg-[#E0DBD3] transition-all"></span>
+              <span class="beat-dot w-2 h-2 rounded-full bg-[#E0DBD3] transition-all"></span>
+            </div>
+
+            <button id="vamp-sound-btn" onclick="toggleVampAutoChord()" title="自动播和弦" class="w-9 h-9 rounded-xl border border-[#E4E0D8] flex items-center justify-center transition-colors"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================
+    // 1. 12 调低饱和度莫兰迪色系
+    // =========================================================
+    const KEY_PALETTES = [
+      { rootIdx: 0,  label: 'C',  bg: '#F3E2DF', accent: '#9E5A52' },
+      { rootIdx: 1,  label: 'D♭', bg: '#F4E8DC', accent: '#A16B43' },
+      { rootIdx: 2,  label: 'D',  bg: '#F3EEDB', accent: '#8F7A38' },
+      { rootIdx: 3,  label: 'E♭', bg: '#E9EEDB', accent: '#66793D' },
+      { rootIdx: 4,  label: 'E',  bg: '#E0ECE3', accent: '#467355' },
+      { rootIdx: 5,  label: 'F',  bg: '#DDECEB', accent: '#3D7573' },
+      { rootIdx: 6,  label: 'G♭', bg: '#DEE9F0', accent: '#436B85' },
+      { rootIdx: 7,  label: 'G',  bg: '#E1E6F2', accent: '#4B5E8C' },
+      { rootIdx: 8,  label: 'A♭', bg: '#E8E3F2', accent: '#6B588C' },
+      { rootIdx: 9,  label: 'A',  bg: '#EFE3EE', accent: '#82537D' },
+      { rootIdx: 10, label: 'B♭', bg: '#F2E2E8', accent: '#8F5168' },
+      { rootIdx: 11, label: 'B',  bg: '#EAE6E0', accent: '#6E6356' }
+    ];
+
+    const TYPE_LABELS = { maj7: '大七', '7': '属七', m7: '小七' };
+
+    // =========================================================
+    // 2. 全部 36 个七和弦数据（0=C .. 23=B'）
+    // =========================================================
+    const CHORDS = [
+      // C (0)
+      { id: 'Cmaj7',  rootIdx: 0,  type: 'maj7', root: 'C',  acc: '',  suf: 'maj7', notes: 'C · E · G · B',       alt: '',                      keys: [0, 4, 7, 11] },
+      { id: 'C7',     rootIdx: 0,  type: '7',    root: 'C',  acc: '',  suf: '7',    notes: 'C · E · G · B♭',      alt: '',                      keys: [0, 4, 7, 10] },
+      { id: 'Cm7',    rootIdx: 0,  type: 'm7',   root: 'C',  acc: '',  suf: 'm7',   notes: 'C · E♭ · G · B♭',     alt: '',                      keys: [0, 3, 7, 10] },
+      // D♭ (1)
+      { id: 'Dbmaj7', rootIdx: 1,  type: 'maj7', root: 'D',  acc: '♭', suf: 'maj7', notes: 'D♭ · F · A♭ · C',     alt: '',                      keys: [1, 5, 8, 12] },
+      { id: 'Db7',    rootIdx: 1,  type: '7',    root: 'D',  acc: '♭', suf: '7',    notes: 'D♭ · F · A♭ · C♭',    alt: '',                      keys: [1, 5, 8, 11] },
+      { id: 'Dbm7',   rootIdx: 1,  type: 'm7',   root: 'D',  acc: '♭', suf: 'm7',   notes: 'D♭ · F♭ · A♭ · C♭',   alt: 'C♯m7: C♯·E·G♯·B',       keys: [1, 4, 8, 11] },
+      // D (2)
+      { id: 'Dmaj7',  rootIdx: 2,  type: 'maj7', root: 'D',  acc: '',  suf: 'maj7', notes: 'D · F♯ · A · C♯',     alt: '',                      keys: [2, 6, 9, 13] },
+      { id: 'D7',     rootIdx: 2,  type: '7',    root: 'D',  acc: '',  suf: '7',    notes: 'D · F♯ · A · C',      alt: '',                      keys: [2, 6, 9, 12] },
+      { id: 'Dm7',    rootIdx: 2,  type: 'm7',   root: 'D',  acc: '',  suf: 'm7',   notes: 'D · F · A · C',       alt: '',                      keys: [2, 5, 9, 12] },
+      // E♭ (3)
+      { id: 'Ebmaj7', rootIdx: 3,  type: 'maj7', root: 'E',  acc: '♭', suf: 'maj7', notes: 'E♭ · G · B♭ · D',     alt: '',                      keys: [3, 7, 10, 14] },
+      { id: 'Eb7',    rootIdx: 3,  type: '7',    root: 'E',  acc: '♭', suf: '7',    notes: 'E♭ · G · B♭ · D♭',    alt: '',                      keys: [3, 7, 10, 13] },
+      { id: 'Ebm7',   rootIdx: 3,  type: 'm7',   root: 'E',  acc: '♭', suf: 'm7',   notes: 'E♭ · G♭ · B♭ · D♭',   alt: '',                      keys: [3, 6, 10, 13] },
+      // E (4)
+      { id: 'Emaj7',  rootIdx: 4,  type: 'maj7', root: 'E',  acc: '',  suf: 'maj7', notes: 'E · G♯ · B · D♯',     alt: '',                      keys: [4, 8, 11, 15] },
+      { id: 'E7',     rootIdx: 4,  type: '7',    root: 'E',  acc: '',  suf: '7',    notes: 'E · G♯ · B · D',      alt: '',                      keys: [4, 8, 11, 14] },
+      { id: 'Em7',    rootIdx: 4,  type: 'm7',   root: 'E',  acc: '',  suf: 'm7',   notes: 'E · G · B · D',       alt: '',                      keys: [4, 7, 11, 14] },
+      // F (5)
+      { id: 'Fmaj7',  rootIdx: 5,  type: 'maj7', root: 'F',  acc: '',  suf: 'maj7', notes: 'F · A · C · E',       alt: '',                      keys: [5, 9, 12, 16] },
+      { id: 'F7',     rootIdx: 5,  type: '7',    root: 'F',  acc: '',  suf: '7',    notes: 'F · A · C · E♭',      alt: '',                      keys: [5, 9, 12, 15] },
+      { id: 'Fm7',    rootIdx: 5,  type: 'm7',   root: 'F',  acc: '',  suf: 'm7',   notes: 'F · A♭ · C · E♭',     alt: '',                      keys: [5, 8, 12, 15] },
+      // G♭ / F♯ (6)
+      { id: 'Gbmaj7', rootIdx: 6,  type: 'maj7', root: 'G',  acc: '♭', suf: 'maj7', notes: 'G♭ · B♭ · D♭ · F',    alt: '',                      keys: [6, 10, 13, 17] },
+      { id: 'Gb7',    rootIdx: 6,  type: '7',    root: 'G',  acc: '♭', suf: '7',    notes: 'G♭ · B♭ · D♭ · F♭',   alt: 'F♯7',                   keys: [6, 10, 13, 16] },
+      { id: 'F#m7',   rootIdx: 6,  type: 'm7',   root: 'F',  acc: '♯', suf: 'm7',   notes: 'F♯ · A · C♯ · E',     alt: 'G♭m7',                  keys: [6, 9, 13, 16] },
+      // G (7)
+      { id: 'Gmaj7',  rootIdx: 7,  type: 'maj7', root: 'G',  acc: '',  suf: 'maj7', notes: 'G · B · D · F♯',      alt: '',                      keys: [7, 11, 14, 18] },
+      { id: 'G7',     rootIdx: 7,  type: '7',    root: 'G',  acc: '',  suf: '7',    notes: 'G · B · D · F',       alt: '',                      keys: [7, 11, 14, 17] },
+      { id: 'Gm7',    rootIdx: 7,  type: 'm7',   root: 'G',  acc: '',  suf: 'm7',   notes: 'G · B♭ · D · F',      alt: '',                      keys: [7, 10, 14, 17] },
+      // A♭ (8)
+      { id: 'Abmaj7', rootIdx: 8,  type: 'maj7', root: 'A',  acc: '♭', suf: 'maj7', notes: 'A♭ · C · E♭ · G',     alt: '',                      keys: [8, 12, 15, 19] },
+      { id: 'Ab7',    rootIdx: 8,  type: '7',    root: 'A',  acc: '♭', suf: '7',    notes: 'A♭ · C · E♭ · G♭',    alt: '',                      keys: [8, 12, 15, 18] },
+      { id: 'Abm7',   rootIdx: 8,  type: 'm7',   root: 'A',  acc: '♭', suf: 'm7',   notes: 'A♭ · C♭ · E♭ · G♭',   alt: '',                      keys: [8, 11, 15, 18] },
+      // A (9)
+      { id: 'Amaj7',  rootIdx: 9,  type: 'maj7', root: 'A',  acc: '',  suf: 'maj7', notes: 'A · C♯ · E · G♯',     alt: '',                      keys: [9, 13, 16, 20] },
+      { id: 'A7',     rootIdx: 9,  type: '7',    root: 'A',  acc: '',  suf: '7',    notes: 'A · C♯ · E · G',      alt: '',                      keys: [9, 13, 16, 19] },
+      { id: 'Am7',    rootIdx: 9,  type: 'm7',   root: 'A',  acc: '',  suf: 'm7',   notes: 'A · C · E · G',       alt: '',                      keys: [9, 12, 16, 19] },
+      // B♭ (10)
+      { id: 'Bbmaj7', rootIdx: 10, type: 'maj7', root: 'B',  acc: '♭', suf: 'maj7', notes: 'B♭ · D · F · A',      alt: '',                      keys: [10, 14, 17, 21] },
+      { id: 'Bb7',    rootIdx: 10, type: '7',    root: 'B',  acc: '♭', suf: '7',    notes: 'B♭ · D · F · A♭',     alt: '',                      keys: [10, 14, 17, 20] },
+      { id: 'Bbm7',   rootIdx: 10, type: 'm7',   root: 'B',  acc: '♭', suf: 'm7',   notes: 'B♭ · D♭ · F · A♭',    alt: '',                      keys: [10, 13, 17, 20] },
+      // B (11)
+      { id: 'Bmaj7',  rootIdx: 11, type: 'maj7', root: 'B',  acc: '',  suf: 'maj7', notes: 'B · D♯ · F♯ · A♯',    alt: '',                      keys: [11, 15, 18, 22] },
+      { id: 'B7',     rootIdx: 11, type: '7',    root: 'B',  acc: '',  suf: '7',    notes: 'B · D♯ · F♯ · A',     alt: '',                      keys: [11, 15, 18, 21] },
+      { id: 'Bm7',    rootIdx: 11, type: 'm7',   root: 'B',  acc: '',  suf: 'm7',   notes: 'B · D · F♯ · A',      alt: '',                      keys: [11, 14, 18, 21] }
+    ];
+
+    const CHORD_MAP = Object.fromEntries(CHORDS.map(c => [c.id, c]));
+
+    // =========================================================
+    // 3. 状态管理
+    // =========================================================
+    let currentView = 'grid';
+    let typeFilter = 'all';
+    let keyFilter = null;
+    let cardOrder = CHORDS.map(c => c.id);
+    let flippedMap = {};
+    let standIndex = 0;
+
+    // 循环模式状态
+    let vampIds = [];
+    let vampFlipped = [false, false, false, false];
+    let vampBeatsPerChord = 8;
+    let vampAutoChord = true;
+    let metroRunning = false;
+    let metroTimer = null;
+    let metroBpm = 80;
+    let metroBeatCount = 0;
+
+    // =========================================================
+    // 4. Web Audio API：温暖 Rhodes 电钢琴 + 轻柔木鱼/踩镲
+    // =========================================================
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playChord(chordId, event) {
+      if (event) {
+        event.stopPropagation();
+        const btn = event.currentTarget;
+        if (btn && btn.classList) {
+          btn.classList.add('is-pressed');
+          setTimeout(() => btn.classList.remove('is-pressed'), 220);
+        }
+      }
+      const chord = CHORD_MAP[chordId];
+      if (!chord) return;
+
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.32, now);
+        master.connect(ctx.destination);
+
+        // 根音落在 F2(41) ~ E3(52) 清晰音区，不浑浊不刺耳
+        const baseMidi = chord.rootIdx >= 5 ? 36 : 48;
+
+        chord.keys.forEach((semi, idx) => {
+          const midi = baseMidi + semi;
+          const freq = 440 * Math.pow(2, (midi - 69) / 12);
+          const start = now + idx * 0.018;
+
+          const voiceFilter = ctx.createBiquadFilter();
+          voiceFilter.type = 'lowpass';
+          voiceFilter.frequency.setValueAtTime(1600, start);
+          voiceFilter.frequency.exponentialRampToValueAtTime(680, start + 1.4);
+
+          const voiceGain = ctx.createGain();
+          voiceGain.gain.setValueAtTime(0.0001, start);
+          voiceGain.gain.linearRampToValueAtTime(0.24, start + 0.014);
+          voiceGain.gain.exponentialRampToValueAtTime(0.0008, start + 1.6);
+
+          // 基频（温暖电钢琴主体）
+          const osc1 = ctx.createOscillator();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(freq, start);
+
+          // 泛音（轻柔 Rhodes 铃音质感）
+          const osc2 = ctx.createOscillator();
+          const harmGain = ctx.createGain();
+          osc2.type = 'triangle';
+          osc2.frequency.setValueAtTime(freq * 2, start);
+          harmGain.gain.setValueAtTime(0.16, start);
+          harmGain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+
+          osc1.connect(voiceFilter);
+          osc2.connect(harmGain);
+          harmGain.connect(voiceFilter);
+          voiceFilter.connect(voiceGain);
+          voiceGain.connect(master);
+
+          osc1.start(start);
+          osc2.start(start);
+          osc1.stop(start + 1.65);
+          osc2.stop(start + 1.65);
+        });
+      } catch (e) {
+        console.error('和弦试听异常:', e);
+      }
+    }
+
+    // 经典木质节拍器 / 木鱼声（Woodblock）
+    function playClick(isDownbeat) {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+
+        // 1. 木块共鸣主体（快速 pitch drop 模拟硬木敲击）
+        const osc = ctx.createOscillator();
+        const bodyGain = ctx.createGain();
+        const bodyFilter = ctx.createBiquadFilter();
+
+        osc.type = 'triangle';
+        const startFreq = isDownbeat ? 1320 : 880;
+        const endFreq = isDownbeat ? 1140 : 760;
+        const decay = isDownbeat ? 0.042 : 0.036;
+
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.012);
+
+        bodyFilter.type = 'bandpass';
+        bodyFilter.frequency.setValueAtTime(isDownbeat ? 1280 : 840, now);
+        bodyFilter.Q.setValueAtTime(2.6, now);
+
+        bodyGain.gain.setValueAtTime(0.001, now);
+        bodyGain.gain.linearRampToValueAtTime(isDownbeat ? 0.36 : 0.22, now + 0.002);
+        bodyGain.gain.exponentialRampToValueAtTime(0.001, now + decay);
+
+        osc.connect(bodyFilter);
+        bodyFilter.connect(bodyGain);
+        bodyGain.connect(ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + decay + 0.008);
+
+        // 2. 极短 8ms 木质敲击瞬态噪声（增加真实打击颗粒感）
+        const sampleCount = Math.floor(ctx.sampleRate * 0.008);
+        const noiseBuf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < sampleCount; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuf;
+
+        const noiseFilter = ctx.createBiquadFilter();
+        noiseFilter.type = 'bandpass';
+        noiseFilter.frequency.setValueAtTime(isDownbeat ? 2200 : 1600, now);
+        noiseFilter.Q.setValueAtTime(1.8, now);
+
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(isDownbeat ? 0.16 : 0.1, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.008);
+
+        noise.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(ctx.destination);
+
+        noise.start(now);
+      } catch (e) {
+        console.error('节拍音异常:', e);
+      }
+    }
+
+    // =========================================================
+    // 5. 高精度双八度（24键）SVG 钢琴键盘
+    // =========================================================
+    const WHITE_KEYS = [
+      { idx: 0,  x: 0 },   { idx: 2,  x: 20 },  { idx: 4,  x: 40 },
+      { idx: 5,  x: 60 },  { idx: 7,  x: 80 },  { idx: 9,  x: 100 }, { idx: 11, x: 120 },
+      { idx: 12, x: 140 }, { idx: 14, x: 160 }, { idx: 16, x: 180 },
+      { idx: 17, x: 200 }, { idx: 19, x: 220 }, { idx: 21, x: 240 }, { idx: 23, x: 260 }
+    ];
+
+    const BLACK_KEYS = [
+      { idx: 1,  x: 13.5 }, { idx: 3,  x: 34 },
+      { idx: 6,  x: 73 },   { idx: 8,  x: 93.8 }, { idx: 10, x: 114.5 },
+      { idx: 13, x: 153.5 },{ idx: 15, x: 174 },
+      { idx: 18, x: 213 },  { idx: 20, x: 233.8 },{ idx: 22, x: 254.5 }
+    ];
+
+    const DEGREES = ['1', '3', '5', '7'];
+
+    function buildKeyboardSVG(keys, accent) {
+      const degMap = {};
+      keys.forEach((k, i) => { degMap[k] = DEGREES[i]; });
+
+      let whites = '';
+      WHITE_KEYS.forEach(wk => {
+        const deg = degMap[wk.idx];
+        const active = Boolean(deg);
+        const isRoot = deg === '1';
+        whites += `<rect x="${wk.x}" y="0" width="20" height="86" rx="2.5" fill="${active ? accent : '#FFFFFF'}" stroke="#D6D1C9" stroke-width="0.9" />`;
+        if (active) {
+          const cx = wk.x + 10, cy = 69;
+          if (isRoot) {
+            whites += `<circle cx="${cx}" cy="${cy}" r="8" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0.9" />`;
+          }
+          whites += `<circle cx="${cx}" cy="${cy}" r="6" fill="#FFFFFF" />`;
+          whites += `<text x="${cx}" y="${cy + 3.1}" text-anchor="middle" font-size="8.8" font-weight="${isRoot ? '800' : '600'}" fill="${accent}" font-family="Inter, sans-serif">${deg}</text>`;
+        }
+      });
+
+      let blacks = '';
+      BLACK_KEYS.forEach(bk => {
+        const deg = degMap[bk.idx];
+        const active = Boolean(deg);
+        const isRoot = deg === '1';
+        blacks += `<rect x="${bk.x}" y="0" width="12.4" height="52" rx="2" fill="${active ? accent : '#3A3A3A'}" stroke="${active ? '#FFFFFF' : '#2C2C2C'}" stroke-width="${active ? '1.1' : '0.7'}" />`;
+        if (active) {
+          const cx = bk.x + 6.2, cy = 39.5;
+          if (isRoot) {
+            blacks += `<circle cx="${cx}" cy="${cy}" r="6.4" fill="none" stroke="#FFFFFF" stroke-width="1.1" opacity="0.9" />`;
+          }
+          blacks += `<circle cx="${cx}" cy="${cy}" r="4.9" fill="#FFFFFF" />`;
+          blacks += `<text x="${cx}" y="${cy + 2.7}" text-anchor="middle" font-size="7.8" font-weight="${isRoot ? '800' : '600'}" fill="${accent}" font-family="Inter, sans-serif">${deg}</text>`;
+        }
+      });
+
+      return `<svg viewBox="-1 -1 282 88" class="w-full h-auto block rounded-lg overflow-hidden" aria-label="双八度钢琴键盘">${whites}${blacks}</svg>`;
+    }
+
+    // 精致和弦符号 HTML
+    function formatSymbol(c) {
+      const acc = c.acc ? `<span class="chord-acc">${c.acc}</span>` : '';
+      return `${c.root}${acc}<span class="chord-sup">${c.suf}</span>`;
+    }
+
+    // 极简喇叭图标 SVG
+    const SPEAKER_ICON = `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`;
+    const MUTE_ICON = `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>`;
+
+    // =========================================================
+    // 6. 极简卡片渲染（正反面零重复信息）
+    // =========================================================
+    function renderCardHTML(chord, isFlipped, onClickExpr, isLarge = false, sceneClass = '') {
+      const pal = KEY_PALETTES[chord.rootIdx];
+      const hClass = isLarge ? 'h-[320px] sm:h-[348px]' : 'h-[204px] sm:h-[214px]';
+      const symSize = isLarge ? 'text-6xl sm:text-7xl' : 'text-4xl sm:text-[42px]';
+      const padFront = isLarge ? 'p-8' : 'p-5';
+      const padBack = isLarge ? 'p-6' : 'p-3.5 sm:p-4';
+
+      return `
+        <div class="card-scene ${hClass} ${isFlipped ? 'is-flipped' : ''} ${sceneClass}" onclick="${onClickExpr}" style="--active-accent: ${pal.accent};">
+          <div class="card-inner">
+
+            <!-- 正面：极致克制 -->
+            <div class="card-face ${padFront} flex flex-col items-center justify-center border"
+                 style="background-color: ${pal.bg}; border-color: ${pal.accent}2E;">
+              <div class="font-serif-chord ${symSize} font-bold tracking-tight text-[#2A2826] leading-none">
+                ${formatSymbol(chord)}
+              </div>
+              <div class="${isLarge ? 'text-sm mt-3.5' : 'text-xs mt-2.5'} font-medium tracking-widest"
+                   style="color: ${pal.accent}B8;">
+                ${TYPE_LABELS[chord.type]}
+              </div>
+            </div>
+
+            <!-- 背面：顶部标记与试听 + 独立整行完整组成音 + 双八度键盘 -->
+            <div class="card-face card-face-back ${padBack} flex flex-col justify-between border"
+                 style="background-color: ${pal.bg}; border-color: ${pal.accent}42;">
+              <div class="flex items-center justify-between gap-2">
+                <div class="font-serif-chord ${isLarge ? 'text-2xl' : 'text-base sm:text-lg'} font-bold text-[#2A2826] leading-none">
+                  ${formatSymbol(chord)}
+                </div>
+
+                <button type="button"
+                        onclick="playChord('${chord.id}', event)"
+                        title="试听"
+                        aria-label="试听"
+                        class="play-btn shrink-0 ${isLarge ? 'w-9 h-9' : 'w-7 h-7 sm:w-8 sm:h-8'} rounded-full flex items-center justify-center"
+                        style="background-color: ${pal.accent}; color: #FFFFFF;">
+                  ${SPEAKER_ICON}
+                </button>
+              </div>
+
+              <div class="my-auto py-1 text-center">
+                <div class="${isLarge ? 'text-lg sm:text-xl' : 'text-[13px] sm:text-sm'} font-semibold text-[#2A2826] leading-snug whitespace-nowrap">
+                  ${chord.notes}
+                </div>
+                ${chord.alt ? `<div class="${isLarge ? 'text-xs mt-1' : 'text-[11px] mt-0.5'} leading-tight whitespace-nowrap" style="color: ${pal.accent}BB;">${chord.alt}</div>` : ''}
+              </div>
+
+              <div>
+                <div class="p-1.5 rounded-xl bg-white/75 border" style="border-color: ${pal.accent}22;">
+                  ${buildKeyboardSVG(chord.keys, pal.accent)}
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // 7. 筛选与视图渲染
+    // =========================================================
+    function getFilteredChords() {
+      return cardOrder
+        .map(id => CHORD_MAP[id])
+        .filter(c => {
+          if (typeFilter !== 'all' && c.type !== typeFilter) return false;
+          if (keyFilter !== null && c.rootIdx !== keyFilter) return false;
+          return true;
+        });
+    }
+
+    function renderKeySwatches() {
+      const allActive = keyFilter === null;
+      const allBtn = `
+        <button onclick="setKeyFilter(null)"
+                class="px-2.5 py-1 rounded-full text-xs font-medium transition-all border ${allActive ? 'bg-[#2A2826] text-[#F8F7F4] border-[#2A2826]' : 'bg-white text-[#6E6962] border-[#E4E0D8] hover:bg-[#F0EDE7]'}">
+          全
+        </button>
+      `;
+
+      const items = KEY_PALETTES.map(p => {
+        const active = keyFilter === p.rootIdx;
+        return `
+          <button onclick="setKeyFilter(${p.rootIdx})"
+                  class="px-2.5 py-1 rounded-full text-xs font-medium transition-all border flex items-center gap-1"
+                  style="background-color: ${p.bg}; color: #2A2826; border-color: ${active ? p.accent : p.accent + '35'}; box-shadow: ${active ? '0 0 0 1.5px ' + p.accent : 'none'};">
+            <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${p.accent};"></span>
+            <span>${p.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('key-swatches').innerHTML = allBtn + items;
+    }
+
+    function updateControlsUI() {
+      ['grid', 'stand', 'vamp'].forEach(v => {
+        const tab = document.getElementById(`tab-${v}`);
+        const sec = document.getElementById(`view-${v}`);
+        if (v === currentView) {
+          tab.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-[10px] bg-white text-[#2A2826] shadow-sm transition-all';
+          sec.classList.remove('hidden');
+        } else {
+          tab.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-[10px] text-[#78736C] hover:text-[#2A2826] transition-all';
+          sec.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('filter-bar').style.display = currentView === 'vamp' ? 'none' : 'flex';
+      document.getElementById('grid-actions').style.visibility = currentView === 'grid' ? 'visible' : 'hidden';
+
+      document.querySelectorAll('.type-btn').forEach(btn => {
+        const active = btn.dataset.type === typeFilter;
+        btn.className = active
+          ? 'type-btn px-2.5 py-1 text-xs font-medium rounded-full bg-[#2A2826] text-[#F8F7F4] transition-all'
+          : 'type-btn px-2.5 py-1 text-xs font-medium rounded-full bg-white text-[#6E6962] border border-[#E4E0D8] hover:bg-[#F0EDE7] transition-all';
+      });
+
+      renderKeySwatches();
+
+      // 循环模式时值分段与声音开关
+      document.querySelectorAll('.dur-btn').forEach(btn => {
+        const active = Number(btn.dataset.dur) === vampBeatsPerChord;
+        btn.className = active
+          ? 'dur-btn px-2.5 py-1.5 text-xs font-medium rounded-lg bg-white text-[#2A2826] shadow-sm transition-all'
+          : 'dur-btn px-2.5 py-1.5 text-xs font-medium rounded-lg text-[#78736C] hover:text-[#2A2826] transition-all';
+      });
+
+      const soundBtn = document.getElementById('vamp-sound-btn');
+      soundBtn.innerHTML = vampAutoChord ? SPEAKER_ICON : MUTE_ICON;
+      soundBtn.style.backgroundColor = vampAutoChord ? '#F4F2ED' : '#FFFFFF';
+      soundBtn.style.color = vampAutoChord ? '#2A2826' : '#ABA59D';
+    }
+
+    function renderGrid() {
+      const list = getFilteredChords();
+      document.getElementById('cards-grid').innerHTML = list
+        .map(c => renderCardHTML(c, !!flippedMap[c.id], `toggleGridCard('${c.id}')`, false))
+        .join('');
+    }
+
+    function renderStand() {
+      const list = getFilteredChords();
+      if (!list.length) return;
+      standIndex = ((standIndex % list.length) + list.length) % list.length;
+      const chord = list[standIndex];
+      const counterText = `${standIndex + 1} / ${list.length}`;
+      document.getElementById('stand-counter').textContent = counterText;
+      const mobileCounter = document.getElementById('stand-counter-mobile');
+      if (mobileCounter) mobileCounter.textContent = counterText;
+      document.getElementById('stand-card-mount').innerHTML = renderCardHTML(chord, !!flippedMap[chord.id], 'standFlip()', true);
+    }
+
+    function renderVamp() {
+      const lastBeat = Math.max(0, metroBeatCount - 1);
+      const activeIdx = metroRunning ? Math.floor((lastBeat % (vampBeatsPerChord * 4)) / vampBeatsPerChord) : -1;
+      document.getElementById('vamp-grid').innerHTML = vampIds.map((id, idx) => {
+        const chord = CHORD_MAP[id];
+        return renderCardHTML(chord, vampFlipped[idx], `toggleVampCard(${idx})`, false, idx === activeIdx ? 'vamp-active-scene' : '');
+      }).join('');
+    }
+
+    function updateVampHighlight(activeIdx) {
+      document.querySelectorAll('#vamp-grid .card-scene').forEach((el, idx) => {
+        el.classList.toggle('vamp-active-scene', idx === activeIdx);
+      });
+    }
+
+    function renderAll() {
+      updateControlsUI();
+      if (currentView === 'grid') renderGrid();
+      if (currentView === 'stand') renderStand();
+      if (currentView === 'vamp') renderVamp();
+    }
+
+    // =========================================================
+    // 8. 交互控制
+    // =========================================================
+    function switchView(view) {
+      if (currentView === 'vamp' && view !== 'vamp' && metroRunning) stopMetronome();
+      currentView = view;
+      if (view === 'vamp' && vampIds.length === 0) drawVampCards();
+      else renderAll();
+    }
+
+    function setTypeFilter(t) {
+      typeFilter = t;
+      standIndex = 0;
+      renderAll();
+    }
+
+    function setKeyFilter(idx) {
+      keyFilter = keyFilter === idx ? null : idx;
+      standIndex = 0;
+      renderAll();
+    }
+
+    function toggleGridCard(id) {
+      flippedMap[id] = !flippedMap[id];
+      renderGrid();
+    }
+
+    function toggleFlipAll() {
+      const list = getFilteredChords();
+      const allFlipped = list.every(c => flippedMap[c.id]);
+      list.forEach(c => { flippedMap[c.id] = !allFlipped; });
+      renderGrid();
+    }
+
+    function shuffleCards() {
+      for (let i = cardOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cardOrder[i], cardOrder[j]] = [cardOrder[j], cardOrder[i]];
+      }
+      standIndex = 0;
+      renderAll();
+    }
+
+    function standPrev() {
+      standIndex--;
+      renderStand();
+    }
+
+    function standNext() {
+      standIndex++;
+      renderStand();
+    }
+
+    function standFlip() {
+      const list = getFilteredChords();
+      if (!list[standIndex]) return;
+      const id = list[standIndex].id;
+      flippedMap[id] = !flippedMap[id];
+      renderStand();
+    }
+
+    function standPlay() {
+      const list = getFilteredChords();
+      if (list[standIndex]) playChord(list[standIndex].id);
+    }
+
+    // 循环模式
+    function drawVampCards() {
+      const pool = [...CHORDS];
+      const picked = [];
+      for (let i = 0; i < 4; i++) {
+        picked.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0].id);
+      }
+      vampIds = picked;
+      vampFlipped = [false, false, false, false];
+      metroBeatCount = 0;
+      renderAll();
+    }
+
+    function toggleVampCard(idx) {
+      vampFlipped[idx] = !vampFlipped[idx];
+      const scenes = document.querySelectorAll('#vamp-grid .card-scene');
+      if (scenes[idx]) {
+        scenes[idx].classList.toggle('is-flipped', vampFlipped[idx]);
+      } else {
+        renderVamp();
+      }
+    }
+
+    function setVampDuration(beats) {
+      vampBeatsPerChord = beats;
+      metroBeatCount = 0;
+      renderAll();
+    }
+
+    function toggleVampAutoChord() {
+      vampAutoChord = !vampAutoChord;
+      updateControlsUI();
+    }
+
+    function updateBeatDots(beatInBar) {
+      document.querySelectorAll('.beat-dot').forEach((dot, i) => {
+        if (metroRunning && i === beatInBar) {
+          dot.style.backgroundColor = i === 0 ? '#9E5A52' : '#4B5E8C';
+          dot.style.transform = 'scale(1.3)';
+        } else {
+          dot.style.backgroundColor = '#E0DBD3';
+          dot.style.transform = 'scale(1)';
+        }
+      });
+    }
+
+    function metroTick() {
+      const beatInBar = metroBeatCount % 4;
+      playClick(beatInBar === 0);
+      updateBeatDots(beatInBar);
+
+      const chordSlot = Math.floor((metroBeatCount % (vampBeatsPerChord * 4)) / vampBeatsPerChord);
+      if (vampAutoChord && metroBeatCount % vampBeatsPerChord === 0 && vampIds[chordSlot]) {
+        playChord(vampIds[chordSlot]);
+      }
+
+      updateVampHighlight(chordSlot);
+      metroBeatCount++;
+    }
+
+    function startMetronome() {
+      getAudioCtx();
+      metroRunning = true;
+      metroBeatCount = 0;
+      document.getElementById('metro-toggle').textContent = '停止';
+      metroTick();
+      metroTimer = setInterval(metroTick, (60 / metroBpm) * 1000);
+    }
+
+    function stopMetronome() {
+      metroRunning = false;
+      if (metroTimer) {
+        clearInterval(metroTimer);
+        metroTimer = null;
+      }
+      document.getElementById('metro-toggle').textContent = '开始';
+      updateBeatDots(-1);
+      if (currentView === 'vamp') updateVampHighlight(-1);
+    }
+
+    function startMetronome() {
+      getAudioCtx();
+      metroRunning = true;
+      metroBeatCount = 0;
+      document.getElementById('metro-toggle').textContent = '停止';
+      metroTick();
+      metroTimer = setInterval(metroTick, (60 / metroBpm) * 1000);
+    }
+
+    function stopMetronome() {
+      metroRunning = false;
+      if (metroTimer) {
+        clearInterval(metroTimer);
+        metroTimer = null;
+      }
+      document.getElementById('metro-toggle').textContent = '开始';
+      updateBeatDots(-1);
+      if (currentView === 'vamp') renderVamp();
+    }
+
+    function toggleMetronome() {
+      if (metroRunning) stopMetronome();
+      else startMetronome();
+    }
+
+    function updateBpm(val) {
+      metroBpm = Number(val);
+      document.getElementById('bpm-display').textContent = `${metroBpm}`;
+      if (metroRunning) {
+        clearInterval(metroTimer);
+        metroTimer = setInterval(metroTick, (60 / metroBpm) * 1000);
+      }
+    }
+
+    // 快捷键（单卡模式）
+    document.addEventListener('keydown', (e) => {
+      if (currentView !== 'stand') return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); standPrev(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); standNext(); }
+      else if (e.code === 'Space') { e.preventDefault(); standFlip(); }
+      else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); standPlay(); }
+    });
+
+    window.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>
