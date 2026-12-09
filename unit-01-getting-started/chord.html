@@ -70,7 +70,7 @@
       transform: rotateY(180deg);
     }
 
-    /* 循环模式当前激活卡片（作用在外层容器，避免覆盖背面的 rotateY(180deg)） */
+    /* 循环模式当前激活卡片 */
     .card-scene.vamp-active-scene {
       transform: translateY(-2px);
     }
@@ -169,13 +169,11 @@
     <!-- 视图 2：单卡 -->
     <section id="view-stand" class="hidden">
       <div class="max-w-2xl mx-auto flex flex-col items-center pt-2 sm:pt-6">
-        <!-- 顶部极简页码与洗牌 -->
         <div class="w-full max-w-lg flex items-center justify-between mb-3 px-1">
           <span id="stand-counter" class="text-xs font-medium text-[#78736C] tabular-nums">1 / 36</span>
           <button onclick="shuffleCards()" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-white hover:bg-[#F0EDE7] text-[#4A4641] border border-[#E4E0D8] transition-colors">洗牌</button>
         </div>
 
-        <!-- 卡片与左右切换箭头 -->
         <div class="w-full flex items-center justify-center gap-3 sm:gap-5">
           <button onclick="standPrev()" aria-label="上一张" class="hidden sm:flex shrink-0 w-11 h-11 rounded-full bg-white hover:bg-[#F0EDE7] border border-[#E4E0D8] text-xl font-medium text-[#2A2826] shadow-sm transition-colors items-center justify-center">‹</button>
 
@@ -184,7 +182,6 @@
           <button onclick="standNext()" aria-label="下一张" class="hidden sm:flex shrink-0 w-11 h-11 rounded-full bg-white hover:bg-[#F0EDE7] border border-[#E4E0D8] text-xl font-medium text-[#2A2826] shadow-sm transition-colors items-center justify-center">›</button>
         </div>
 
-        <!-- 移动端极简切换行 -->
         <div class="mt-5 flex sm:hidden items-center justify-center gap-6">
           <button onclick="standPrev()" aria-label="上一张" class="w-11 h-11 rounded-full bg-white active:bg-[#F0EDE7] border border-[#E4E0D8] text-xl font-medium text-[#2A2826] shadow-sm flex items-center justify-center">‹</button>
           <span id="stand-counter-mobile" class="text-xs font-medium text-[#78736C] tabular-nums min-w-[48px] text-center">1 / 36</span>
@@ -196,12 +193,9 @@
     <!-- 视图 3：循环 -->
     <section id="view-vamp" class="hidden">
       <div class="max-w-6xl mx-auto">
-        <!-- 4 张循环卡片 -->
         <div id="vamp-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"></div>
 
-        <!-- 循环主控与辅助设置条 -->
         <div class="mt-7 p-4 sm:p-5 rounded-2xl bg-white border border-[#E8E4DC] shadow-sm flex flex-col lg:flex-row items-center justify-between gap-4">
-          <!-- 主控大按钮组：开始/停止 + 换一组 -->
           <div class="w-full lg:w-auto flex items-center justify-center gap-3">
             <button id="metro-toggle" onclick="toggleMetronome()" class="flex-1 lg:flex-none h-12 px-7 sm:px-9 rounded-2xl bg-[#2A2826] hover:bg-[#1E1C1A] active:bg-[#0D0C0B] active:scale-[0.98] text-[#F8F7F4] text-sm sm:text-base font-semibold shadow-sm transition-all min-w-[116px]">
               开始
@@ -211,7 +205,6 @@
             </button>
           </div>
 
-          <!-- 辅助设置组：时值 + BPM + 拍点 + 声音开关 -->
           <div class="w-full lg:w-auto flex flex-wrap items-center justify-center lg:justify-end gap-3 sm:gap-4">
             <div class="inline-flex rounded-xl bg-[#F4F2ED] p-1">
               <button onclick="setVampDuration(8)" data-dur="8" class="dur-btn px-2.5 py-1.5 text-xs font-medium rounded-lg transition-all">2小节</button>
@@ -265,51 +258,39 @@
     // 2. 全部 36 个七和弦数据（0=C .. 23=B'）
     // =========================================================
     const CHORDS = [
-      // C (0)
       { id: 'Cmaj7',  rootIdx: 0,  type: 'maj7', root: 'C',  acc: '',  suf: 'maj7', notes: 'C · E · G · B',       alt: '',                      keys: [0, 4, 7, 11] },
       { id: 'C7',     rootIdx: 0,  type: '7',    root: 'C',  acc: '',  suf: '7',    notes: 'C · E · G · B♭',      alt: '',                      keys: [0, 4, 7, 10] },
       { id: 'Cm7',    rootIdx: 0,  type: 'm7',   root: 'C',  acc: '',  suf: 'm7',   notes: 'C · E♭ · G · B♭',     alt: '',                      keys: [0, 3, 7, 10] },
-      // D♭ (1)
       { id: 'Dbmaj7', rootIdx: 1,  type: 'maj7', root: 'D',  acc: '♭', suf: 'maj7', notes: 'D♭ · F · A♭ · C',     alt: '',                      keys: [1, 5, 8, 12] },
       { id: 'Db7',    rootIdx: 1,  type: '7',    root: 'D',  acc: '♭', suf: '7',    notes: 'D♭ · F · A♭ · C♭',    alt: '',                      keys: [1, 5, 8, 11] },
       { id: 'Dbm7',   rootIdx: 1,  type: 'm7',   root: 'D',  acc: '♭', suf: 'm7',   notes: 'D♭ · F♭ · A♭ · C♭',   alt: 'C♯m7: C♯·E·G♯·B',       keys: [1, 4, 8, 11] },
-      // D (2)
       { id: 'Dmaj7',  rootIdx: 2,  type: 'maj7', root: 'D',  acc: '',  suf: 'maj7', notes: 'D · F♯ · A · C♯',     alt: '',                      keys: [2, 6, 9, 13] },
       { id: 'D7',     rootIdx: 2,  type: '7',    root: 'D',  acc: '',  suf: '7',    notes: 'D · F♯ · A · C',      alt: '',                      keys: [2, 6, 9, 12] },
       { id: 'Dm7',    rootIdx: 2,  type: 'm7',   root: 'D',  acc: '',  suf: 'm7',   notes: 'D · F · A · C',       alt: '',                      keys: [2, 5, 9, 12] },
-      // E♭ (3)
       { id: 'Ebmaj7', rootIdx: 3,  type: 'maj7', root: 'E',  acc: '♭', suf: 'maj7', notes: 'E♭ · G · B♭ · D',     alt: '',                      keys: [3, 7, 10, 14] },
       { id: 'Eb7',    rootIdx: 3,  type: '7',    root: 'E',  acc: '♭', suf: '7',    notes: 'E♭ · G · B♭ · D♭',    alt: '',                      keys: [3, 7, 10, 13] },
       { id: 'Ebm7',   rootIdx: 3,  type: 'm7',   root: 'E',  acc: '♭', suf: 'm7',   notes: 'E♭ · G♭ · B♭ · D♭',   alt: '',                      keys: [3, 6, 10, 13] },
-      // E (4)
       { id: 'Emaj7',  rootIdx: 4,  type: 'maj7', root: 'E',  acc: '',  suf: 'maj7', notes: 'E · G♯ · B · D♯',     alt: '',                      keys: [4, 8, 11, 15] },
       { id: 'E7',     rootIdx: 4,  type: '7',    root: 'E',  acc: '',  suf: '7',    notes: 'E · G♯ · B · D',      alt: '',                      keys: [4, 8, 11, 14] },
       { id: 'Em7',    rootIdx: 4,  type: 'm7',   root: 'E',  acc: '',  suf: 'm7',   notes: 'E · G · B · D',       alt: '',                      keys: [4, 7, 11, 14] },
-      // F (5)
       { id: 'Fmaj7',  rootIdx: 5,  type: 'maj7', root: 'F',  acc: '',  suf: 'maj7', notes: 'F · A · C · E',       alt: '',                      keys: [5, 9, 12, 16] },
       { id: 'F7',     rootIdx: 5,  type: '7',    root: 'F',  acc: '',  suf: '7',    notes: 'F · A · C · E♭',      alt: '',                      keys: [5, 9, 12, 15] },
       { id: 'Fm7',    rootIdx: 5,  type: 'm7',   root: 'F',  acc: '',  suf: 'm7',   notes: 'F · A♭ · C · E♭',     alt: '',                      keys: [5, 8, 12, 15] },
-      // G♭ / F♯ (6)
       { id: 'Gbmaj7', rootIdx: 6,  type: 'maj7', root: 'G',  acc: '♭', suf: 'maj7', notes: 'G♭ · B♭ · D♭ · F',    alt: '',                      keys: [6, 10, 13, 17] },
       { id: 'Gb7',    rootIdx: 6,  type: '7',    root: 'G',  acc: '♭', suf: '7',    notes: 'G♭ · B♭ · D♭ · F♭',   alt: 'F♯7',                   keys: [6, 10, 13, 16] },
       { id: 'F#m7',   rootIdx: 6,  type: 'm7',   root: 'F',  acc: '♯', suf: 'm7',   notes: 'F♯ · A · C♯ · E',     alt: 'G♭m7',                  keys: [6, 9, 13, 16] },
-      // G (7)
       { id: 'Gmaj7',  rootIdx: 7,  type: 'maj7', root: 'G',  acc: '',  suf: 'maj7', notes: 'G · B · D · F♯',      alt: '',                      keys: [7, 11, 14, 18] },
       { id: 'G7',     rootIdx: 7,  type: '7',    root: 'G',  acc: '',  suf: '7',    notes: 'G · B · D · F',       alt: '',                      keys: [7, 11, 14, 17] },
       { id: 'Gm7',    rootIdx: 7,  type: 'm7',   root: 'G',  acc: '',  suf: 'm7',   notes: 'G · B♭ · D · F',      alt: '',                      keys: [7, 10, 14, 17] },
-      // A♭ (8)
       { id: 'Abmaj7', rootIdx: 8,  type: 'maj7', root: 'A',  acc: '♭', suf: 'maj7', notes: 'A♭ · C · E♭ · G',     alt: '',                      keys: [8, 12, 15, 19] },
       { id: 'Ab7',    rootIdx: 8,  type: '7',    root: 'A',  acc: '♭', suf: '7',    notes: 'A♭ · C · E♭ · G♭',    alt: '',                      keys: [8, 12, 15, 18] },
       { id: 'Abm7',   rootIdx: 8,  type: 'm7',   root: 'A',  acc: '♭', suf: 'm7',   notes: 'A♭ · C♭ · E♭ · G♭',   alt: '',                      keys: [8, 11, 15, 18] },
-      // A (9)
       { id: 'Amaj7',  rootIdx: 9,  type: 'maj7', root: 'A',  acc: '',  suf: 'maj7', notes: 'A · C♯ · E · G♯',     alt: '',                      keys: [9, 13, 16, 20] },
       { id: 'A7',     rootIdx: 9,  type: '7',    root: 'A',  acc: '',  suf: '7',    notes: 'A · C♯ · E · G',      alt: '',                      keys: [9, 13, 16, 19] },
       { id: 'Am7',    rootIdx: 9,  type: 'm7',   root: 'A',  acc: '',  suf: 'm7',   notes: 'A · C · E · G',       alt: '',                      keys: [9, 12, 16, 19] },
-      // B♭ (10)
       { id: 'Bbmaj7', rootIdx: 10, type: 'maj7', root: 'B',  acc: '♭', suf: 'maj7', notes: 'B♭ · D · F · A',      alt: '',                      keys: [10, 14, 17, 21] },
       { id: 'Bb7',    rootIdx: 10, type: '7',    root: 'B',  acc: '♭', suf: '7',    notes: 'B♭ · D · F · A♭',     alt: '',                      keys: [10, 14, 17, 20] },
       { id: 'Bbm7',   rootIdx: 10, type: 'm7',   root: 'B',  acc: '♭', suf: 'm7',   notes: 'B♭ · D♭ · F · A♭',    alt: '',                      keys: [10, 13, 17, 20] },
-      // B (11)
       { id: 'Bmaj7',  rootIdx: 11, type: 'maj7', root: 'B',  acc: '',  suf: 'maj7', notes: 'B · D♯ · F♯ · A♯',    alt: '',                      keys: [11, 15, 18, 22] },
       { id: 'B7',     rootIdx: 11, type: '7',    root: 'B',  acc: '',  suf: '7',    notes: 'B · D♯ · F♯ · A',     alt: '',                      keys: [11, 15, 18, 21] },
       { id: 'Bm7',    rootIdx: 11, type: 'm7',   root: 'B',  acc: '',  suf: 'm7',   notes: 'B · D · F♯ · A',      alt: '',                      keys: [11, 14, 18, 21] }
@@ -327,7 +308,6 @@
     let flippedMap = {};
     let standIndex = 0;
 
-    // 循环模式状态
     let vampIds = [];
     let vampFlipped = [false, false, false, false];
     let vampBeatsPerChord = 8;
@@ -338,18 +318,38 @@
     let metroBeatCount = 0;
 
     // =========================================================
-    // 4. Web Audio API：温暖 Rhodes 电钢琴 + 轻柔木鱼/踩镲
+    // 4. Web Audio API（兼容 iOS Chrome 唤醒 + 手机扬声器清晰音域）
     // =========================================================
     let audioCtx = null;
+    let audioUnlocked = false;
 
     function getAudioCtx() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
         audioCtx = new AC();
       }
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx.state === 'suspended' || audioCtx.state === 'interrupted') {
+        audioCtx.resume().catch(() => {});
+      }
+      // 首次用户交互时播放极短静音脉冲，确保 iOS 音频通道完整激活
+      if (!audioUnlocked && audioCtx.state === 'running') {
+        try {
+          const buf = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(audioCtx.destination);
+          src.start(0);
+          audioUnlocked = true;
+        } catch (_) {}
+      }
       return audioCtx;
     }
+
+    // 任意首次触摸/点击页面时提前尝试解锁 iOS 音频上下文
+    document.addEventListener('pointerdown', () => {
+      getAudioCtx();
+    }, { passive: true });
 
     function playChord(chordId, event) {
       if (event) {
@@ -363,121 +363,145 @@
       const chord = CHORD_MAP[chordId];
       if (!chord) return;
 
-      try {
-        const ctx = getAudioCtx();
-        const now = ctx.currentTime;
-        const master = ctx.createGain();
-        master.gain.setValueAtTime(0.32, now);
-        master.connect(ctx.destination);
+      const ctx = getAudioCtx();
+      if (!ctx) return;
 
-        // 根音落在 F2(41) ~ E3(52) 清晰音区，不浑浊不刺耳
-        const baseMidi = chord.rootIdx >= 5 ? 36 : 48;
+      const trigger = () => {
+        try {
+          const now = ctx.currentTime;
+          // 动态压缩器防止四音同时发声时削波破音，同时显著提升手机外放响度
+          const compressor = ctx.createDynamicsCompressor();
+          compressor.threshold.setValueAtTime(-16, now);
+          compressor.knee.setValueAtTime(12, now);
+          compressor.ratio.setValueAtTime(4, now);
+          compressor.attack.setValueAtTime(0.003, now);
+          compressor.release.setValueAtTime(0.2, now);
 
-        chord.keys.forEach((semi, idx) => {
-          const midi = baseMidi + semi;
-          const freq = 440 * Math.pow(2, (midi - 69) / 12);
-          const start = now + idx * 0.018;
+          const master = ctx.createGain();
+          master.gain.setValueAtTime(0.92, now);
+          master.connect(compressor);
+          compressor.connect(ctx.destination);
 
-          const voiceFilter = ctx.createBiquadFilter();
-          voiceFilter.type = 'lowpass';
-          voiceFilter.frequency.setValueAtTime(1600, start);
-          voiceFilter.frequency.exponentialRampToValueAtTime(680, start + 1.4);
+          // 落在 F3(53) ~ E4(64) 明亮中音区，手机扬声器也能清晰响亮地听出每个和弦音
+          const baseMidi = chord.rootIdx >= 5 ? 48 : 60;
 
-          const voiceGain = ctx.createGain();
-          voiceGain.gain.setValueAtTime(0.0001, start);
-          voiceGain.gain.linearRampToValueAtTime(0.24, start + 0.014);
-          voiceGain.gain.exponentialRampToValueAtTime(0.0008, start + 1.6);
+          chord.keys.forEach((semi, idx) => {
+            const midi = baseMidi + semi;
+            const freq = 440 * Math.pow(2, (midi - 69) / 12);
+            const start = now + idx * 0.016;
 
-          // 基频（温暖电钢琴主体）
-          const osc1 = ctx.createOscillator();
-          osc1.type = 'sine';
-          osc1.frequency.setValueAtTime(freq, start);
+            const voiceFilter = ctx.createBiquadFilter();
+            voiceFilter.type = 'lowpass';
+            voiceFilter.frequency.setValueAtTime(2800, start);
+            voiceFilter.frequency.exponentialRampToValueAtTime(1150, start + 1.45);
 
-          // 泛音（轻柔 Rhodes 铃音质感）
-          const osc2 = ctx.createOscillator();
-          const harmGain = ctx.createGain();
-          osc2.type = 'triangle';
-          osc2.frequency.setValueAtTime(freq * 2, start);
-          harmGain.gain.setValueAtTime(0.16, start);
-          harmGain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+            const voiceGain = ctx.createGain();
+            voiceGain.gain.setValueAtTime(0.0001, start);
+            voiceGain.gain.linearRampToValueAtTime(0.42, start + 0.012);
+            voiceGain.gain.exponentialRampToValueAtTime(0.0008, start + 1.65);
 
-          osc1.connect(voiceFilter);
-          osc2.connect(harmGain);
-          harmGain.connect(voiceFilter);
-          voiceFilter.connect(voiceGain);
-          voiceGain.connect(master);
+            const osc1 = ctx.createOscillator();
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(freq, start);
 
-          osc1.start(start);
-          osc2.start(start);
-          osc1.stop(start + 1.65);
-          osc2.stop(start + 1.65);
-        });
-      } catch (e) {
-        console.error('和弦试听异常:', e);
+            const osc2 = ctx.createOscillator();
+            const harmGain = ctx.createGain();
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(freq * 2, start);
+            harmGain.gain.setValueAtTime(0.28, start);
+            harmGain.gain.exponentialRampToValueAtTime(0.001, start + 0.52);
+
+            osc1.connect(voiceFilter);
+            osc2.connect(harmGain);
+            harmGain.connect(voiceFilter);
+            voiceFilter.connect(voiceGain);
+            voiceGain.connect(master);
+
+            osc1.start(start);
+            osc2.start(start);
+            osc1.stop(start + 1.7);
+            osc2.stop(start + 1.7);
+          });
+        } catch (e) {
+          console.error('和弦试听异常:', e);
+        }
+      };
+
+      if (ctx.state !== 'running') {
+        ctx.resume().then(trigger).catch(trigger);
+      } else {
+        trigger();
       }
     }
 
-    // 经典木质节拍器 / 木鱼声（Woodblock）
     function playClick(isDownbeat) {
-      try {
-        const ctx = getAudioCtx();
-        const now = ctx.currentTime;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
 
-        // 1. 木块共鸣主体（快速 pitch drop 模拟硬木敲击）
-        const osc = ctx.createOscillator();
-        const bodyGain = ctx.createGain();
-        const bodyFilter = ctx.createBiquadFilter();
+      const trigger = () => {
+        try {
+          const now = ctx.currentTime;
 
-        osc.type = 'triangle';
-        const startFreq = isDownbeat ? 1320 : 880;
-        const endFreq = isDownbeat ? 1140 : 760;
-        const decay = isDownbeat ? 0.042 : 0.036;
+          const osc = ctx.createOscillator();
+          const bodyGain = ctx.createGain();
+          const bodyFilter = ctx.createBiquadFilter();
 
-        osc.frequency.setValueAtTime(startFreq, now);
-        osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.012);
+          osc.type = 'triangle';
+          const startFreq = isDownbeat ? 1380 : 940;
+          const endFreq = isDownbeat ? 1160 : 780;
+          const decay = isDownbeat ? 0.045 : 0.038;
 
-        bodyFilter.type = 'bandpass';
-        bodyFilter.frequency.setValueAtTime(isDownbeat ? 1280 : 840, now);
-        bodyFilter.Q.setValueAtTime(2.6, now);
+          osc.frequency.setValueAtTime(startFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.012);
 
-        bodyGain.gain.setValueAtTime(0.001, now);
-        bodyGain.gain.linearRampToValueAtTime(isDownbeat ? 0.36 : 0.22, now + 0.002);
-        bodyGain.gain.exponentialRampToValueAtTime(0.001, now + decay);
+          bodyFilter.type = 'bandpass';
+          bodyFilter.frequency.setValueAtTime(isDownbeat ? 1320 : 880, now);
+          bodyFilter.Q.setValueAtTime(2.4, now);
 
-        osc.connect(bodyFilter);
-        bodyFilter.connect(bodyGain);
-        bodyGain.connect(ctx.destination);
+          bodyGain.gain.setValueAtTime(0.001, now);
+          bodyGain.gain.linearRampToValueAtTime(isDownbeat ? 0.78 : 0.52, now + 0.002);
+          bodyGain.gain.exponentialRampToValueAtTime(0.001, now + decay);
 
-        osc.start(now);
-        osc.stop(now + decay + 0.008);
+          osc.connect(bodyFilter);
+          bodyFilter.connect(bodyGain);
+          bodyGain.connect(ctx.destination);
 
-        // 2. 极短 8ms 木质敲击瞬态噪声（增加真实打击颗粒感）
-        const sampleCount = Math.floor(ctx.sampleRate * 0.008);
-        const noiseBuf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
-        const data = noiseBuf.getChannelData(0);
-        for (let i = 0; i < sampleCount; i++) {
-          data[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+          osc.start(now);
+          osc.stop(now + decay + 0.008);
+
+          const sampleCount = Math.floor(ctx.sampleRate * 0.008);
+          const noiseBuf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          for (let i = 0; i < sampleCount; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / sampleCount);
+          }
+
+          const noise = ctx.createBufferSource();
+          noise.buffer = noiseBuf;
+
+          const noiseFilter = ctx.createBiquadFilter();
+          noiseFilter.type = 'bandpass';
+          noiseFilter.frequency.setValueAtTime(isDownbeat ? 2200 : 1600, now);
+          noiseFilter.Q.setValueAtTime(1.8, now);
+
+          const noiseGain = ctx.createGain();
+          noiseGain.gain.setValueAtTime(isDownbeat ? 0.34 : 0.22, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.008);
+
+          noise.connect(noiseFilter);
+          noiseFilter.connect(noiseGain);
+          noiseGain.connect(ctx.destination);
+
+          noise.start(now);
+        } catch (e) {
+          console.error('节拍音异常:', e);
         }
+      };
 
-        const noise = ctx.createBufferSource();
-        noise.buffer = noiseBuf;
-
-        const noiseFilter = ctx.createBiquadFilter();
-        noiseFilter.type = 'bandpass';
-        noiseFilter.frequency.setValueAtTime(isDownbeat ? 2200 : 1600, now);
-        noiseFilter.Q.setValueAtTime(1.8, now);
-
-        const noiseGain = ctx.createGain();
-        noiseGain.gain.setValueAtTime(isDownbeat ? 0.16 : 0.1, now);
-        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.008);
-
-        noise.connect(noiseFilter);
-        noiseFilter.connect(noiseGain);
-        noiseGain.connect(ctx.destination);
-
-        noise.start(now);
-      } catch (e) {
-        console.error('节拍音异常:', e);
+      if (ctx.state !== 'running') {
+        ctx.resume().then(trigger).catch(trigger);
+      } else {
+        trigger();
       }
     }
 
@@ -539,18 +563,16 @@
       return `<svg viewBox="-1 -1 282 88" class="w-full h-auto block rounded-lg overflow-hidden" aria-label="双八度钢琴键盘">${whites}${blacks}</svg>`;
     }
 
-    // 精致和弦符号 HTML
     function formatSymbol(c) {
       const acc = c.acc ? `<span class="chord-acc">${c.acc}</span>` : '';
       return `${c.root}${acc}<span class="chord-sup">${c.suf}</span>`;
     }
 
-    // 极简喇叭图标 SVG
     const SPEAKER_ICON = `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`;
     const MUTE_ICON = `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>`;
 
     // =========================================================
-    // 6. 极简卡片渲染（正反面零重复信息）
+    // 6. 极简卡片渲染
     // =========================================================
     function renderCardHTML(chord, isFlipped, onClickExpr, isLarge = false, sceneClass = '') {
       const pal = KEY_PALETTES[chord.rootIdx];
@@ -563,7 +585,6 @@
         <div class="card-scene ${hClass} ${isFlipped ? 'is-flipped' : ''} ${sceneClass}" onclick="${onClickExpr}" style="--active-accent: ${pal.accent};">
           <div class="card-inner">
 
-            <!-- 正面：极致克制 -->
             <div class="card-face ${padFront} flex flex-col items-center justify-center border"
                  style="background-color: ${pal.bg}; border-color: ${pal.accent}2E;">
               <div class="font-serif-chord ${symSize} font-bold tracking-tight text-[#2A2826] leading-none">
@@ -575,7 +596,6 @@
               </div>
             </div>
 
-            <!-- 背面：顶部标记与试听 + 独立整行完整组成音 + 双八度键盘 -->
             <div class="card-face card-face-back ${padBack} flex flex-col justify-between border"
                  style="background-color: ${pal.bg}; border-color: ${pal.accent}42;">
               <div class="flex items-center justify-between gap-2">
@@ -674,7 +694,6 @@
 
       renderKeySwatches();
 
-      // 循环模式时值分段与声音开关
       document.querySelectorAll('.dur-btn').forEach(btn => {
         const active = Number(btn.dataset.dur) === vampBeatsPerChord;
         btn.className = active
@@ -700,7 +719,8 @@
       if (!list.length) return;
       standIndex = ((standIndex % list.length) + list.length) % list.length;
       const chord = list[standIndex];
-      const counterText = `${standIndex + 1} / ${list.length}`;
+      const origNum = CHORDS.findIndex(c => c.id === chord.id) + 1;
+      const counterText = `#${origNum}  (${standIndex + 1}/${list.length})`;
       document.getElementById('stand-counter').textContent = counterText;
       const mobileCounter = document.getElementById('stand-counter-mobile');
       if (mobileCounter) mobileCounter.textContent = counterText;
@@ -795,7 +815,6 @@
       if (list[standIndex]) playChord(list[standIndex].id);
     }
 
-    // 循环模式
     function drawVampCards() {
       const pool = [...CHORDS];
       const picked = [];
@@ -875,26 +894,6 @@
       if (currentView === 'vamp') updateVampHighlight(-1);
     }
 
-    function startMetronome() {
-      getAudioCtx();
-      metroRunning = true;
-      metroBeatCount = 0;
-      document.getElementById('metro-toggle').textContent = '停止';
-      metroTick();
-      metroTimer = setInterval(metroTick, (60 / metroBpm) * 1000);
-    }
-
-    function stopMetronome() {
-      metroRunning = false;
-      if (metroTimer) {
-        clearInterval(metroTimer);
-        metroTimer = null;
-      }
-      document.getElementById('metro-toggle').textContent = '开始';
-      updateBeatDots(-1);
-      if (currentView === 'vamp') renderVamp();
-    }
-
     function toggleMetronome() {
       if (metroRunning) stopMetronome();
       else startMetronome();
@@ -909,7 +908,6 @@
       }
     }
 
-    // 快捷键（单卡模式）
     document.addEventListener('keydown', (e) => {
       if (currentView !== 'stand') return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); standPrev(); }
